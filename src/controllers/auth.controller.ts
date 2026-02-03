@@ -51,40 +51,45 @@ export const signin = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-// Create initial admin user
+// Create initial admin user (hardcoded for first setup)
 export const initiateAdmin = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { name, email, password } = req.body;
-
-    // Validate input
-    if (!name || !email || !password) {
-      res.status(400).json({ message: "All fields are required" });
-      return;
-    }
+    // Default admin credentials
+    const adminData = {
+      name: "Admin Sporton",
+      email: "admin@sporton.com",
+      password: "Adm1NSp0rt2530"
+    };
 
     // Check if admin already exists
-    const existingUser = await User.countDocuments();
-    if (existingUser > 0) {
+    const existingAdmin = await User.findOne({ email: adminData.email });
+    if (existingAdmin) {
       res.status(400).json({ 
-        message: "Admin already exists. Only one admin user is allowed." 
+        message: "Admin user already exists" 
       });
       return;
     }
 
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    // Hash the password
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(adminData.password, saltRounds);
 
-    // Create new admin
+    // Create admin user
     const admin = new User({
-      name,
-      email,
+      name: adminData.name,
+      email: adminData.email,
       password: hashedPassword,
     });
 
     await admin.save();
 
-    res.status(201).json({ message: "Admin created successfully" });
+    res.status(201).json({ 
+      message: "Admin user created successfully",
+      admin: {
+        name: admin.name,
+        email: admin.email
+      }
+    });
   } catch (err) {
     console.error("Create admin error:", err);
     res.status(500).json({ message: "Server error" });
