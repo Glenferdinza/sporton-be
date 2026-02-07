@@ -7,6 +7,9 @@ export const createCheckout = async (req: Request, res: Response): Promise<void>
   try {
     const data = req.body;
 
+    console.log("Request body:", data);
+    console.log("Request file:", req.file);
+
     // Validasi file bukti pembayaran
     if (!req.file) {
       res.status(400).json({ 
@@ -21,7 +24,8 @@ export const createCheckout = async (req: Request, res: Response): Promise<void>
     if (typeof data.purchasedItems === "string") {
       try {
         data.purchasedItems = JSON.parse(data.purchasedItems);
-      } catch {
+      } catch (parseErr) {
+        console.error("Parse error:", parseErr);
         res.status(400).json({ 
           success: false, 
           message: "Format purchasedItems tidak valid" 
@@ -33,6 +37,8 @@ export const createCheckout = async (req: Request, res: Response): Promise<void>
     // Set status default ke pending
     data.status = "pending";
 
+    console.log("Final data:", data);
+
     const newTransaction = new Transaction(data);
     await newTransaction.save();
 
@@ -41,9 +47,14 @@ export const createCheckout = async (req: Request, res: Response): Promise<void>
       message: "Checkout berhasil",
       data: newTransaction,
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("Error checkout:", err);
-    res.status(500).json({ success: false, message: "Gagal melakukan checkout" });
+    console.error("Error details:", err.message);
+    res.status(500).json({ 
+      success: false, 
+      message: "Gagal melakukan checkout",
+      error: err.message 
+    });
   }
 };
 
